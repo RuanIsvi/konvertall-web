@@ -40,13 +40,25 @@ async function liga(prog) {
 const cancela = () => { motor?.fim(); motor = null; rejeita?.(Object.assign(Error('Cancelado'), {cancelado:1})); };
 // Uma tarefa de cada vez: o motor é um só.
 const vez = f => { const p = fila.then(f, f); fila = p.catch(() => {}); return p; };
-async function exec(args, ent, saidas = [], log) { ouvinte = log; if (motor && ++usos > 20) { motor.fim(); motor = null; } if (!motor) usos = 0; try { return await (await liga(() => {})).roda({args, ent, saidas}); }
+async function exec(args, ent, saidas = [], log) { ouvinte = log; if (motor && ++usos > 20) { motor.fim(); motor = null; } if (!motor) usos = 0; try { return await (await liga(() => {})).roda({args, ent: ent.map(e => ({...e, blob: copias.get(e.blob) || e.blob})), saidas}); }
   catch (e) { if (!e.cancelado) { motor?.fim(); motor = null; throw Error(/memory|alloc|bounds/i.test(e.message) ? 'O arquivo é grande demais para a memória do navegador. Tente uma resolução menor.' : 'O motor de conversão parou neste arquivo. Ele pode estar corrompido.'); } throw e; } finally { ouvinte = null; } }
 
-async function examina(file, ext) { const nome = 'e.' + ext, {logs} = await exec(['-i', '/in/' + nome], [{nome, blob:file}]); const t = logs.join('\n'), i = {dur:0, a:[], v:[], capa:-1, leg:0};
+const copias = new WeakMap();
+// Quando nada é reconhecido, descobre o motivo em vez de culpar o arquivo.
+async function motivo(file, t) {
+  const u = new Uint8Array(await file.slice(0, 4096).arrayBuffer()), txt = String.fromCharCode(...u.slice(0, 64)), det = (t.split('\n').filter(l => /^\[|\/in\/|error|invalid/i.test(l)).pop() || 'sem resposta do motor').replace(/@ 0x\w+/, '').replace(/\/in\/e\.\w+: ?/, '').slice(0, 120);
+  if (!u.length || u.every(x => !x)) return 'O arquivo está vazio por dentro. A cópia ou o download não terminou. Copie ou baixe de novo.';
+  if (/^\s*(<!doctype|<html|<\?xml|\{)/i.test(txt)) return 'Este arquivo tem nome de vídeo, mas por dentro é uma página de texto. Baixe de novo pelo botão de download.';
+  if (/moov atom not found/.test(t) && txt.slice(4, 8) === 'ftyp') return 'O vídeo está incompleto: falta a parte final do arquivo. Isso acontece quando a gravação, a exportação ou o download é interrompido. Exporte ou baixe de novo.';
+  return 'Não consegui ler o conteúdo deste arquivo. Detalhe técnico: ' + det; }
+async function examina(file, ext) { const nome = 'e.' + ext, ler = async () => (await exec(['-i', '/in/' + nome], [{nome, blob:file}])).logs.join('\n'), tem = t => /Stream #0:\d+[^\n]*?: (Audio|Video):/.test(t); let t = '';
+  try { t = await ler(); } catch (e) { if (e.cancelado) throw e; }
+  if (!tem(t)) { let buf; try { buf = await file.arrayBuffer(); } catch { throw Error('O navegador não conseguiu ler este arquivo. Ele pode estar só na nuvem, aberto em outro programa ou bloqueado pelo computador. Copie para outra pasta e tente de novo.'); }
+    motor?.fim(); motor = null; copias.set(file, new Blob([buf])); t = await ler(); }
+  const i = {dur:0, a:[], v:[], capa:-1, leg:0};
   const d = /Duration: (\d+):(\d+):([\d.]+)/.exec(t); if (d) i.dur = +d[1] * 3600 + +d[2] * 60 + +d[3];
   for (const m of t.matchAll(/Stream #0:(\d+)[^\n]*?: (Audio|Video|Subtitle): (\w+)([^\n]*)/g)) { if (m[2] === 'Audio') i.a.push(m[3]); else if (m[2] === 'Subtitle') i.leg++; else if (/attached pic/.test(m[4])) i.capa = +m[1]; else { i.v.push(m[3]); i.dim = /, (\d{2,5})x(\d{2,5})/.exec(m[4])?.slice(1, 3).map(Number); } }
-  if (!i.a.length && !i.v.length) throw Error('Não reconheci áudio nem vídeo neste arquivo. Ele pode estar corrompido ou protegido.'); return i; }
+  if (!i.a.length && !i.v.length) throw Error(await motivo(file, t)); return i; }
 
 const KB = {alta:{mp3:320,m4a:256,aac:256,ogg:'8',opus:192,wma:192}, media:{mp3:192,m4a:192,aac:192,ogg:'5',opus:128,wma:160}, leve:{mp3:128,m4a:128,aac:128,ogg:'3',opus:64,wma:96}};
 function codA(f, q) { const k = KB[q][f]; return {mp3:['-c:a','libmp3lame','-b:a',k+'k'], m4a:['-c:a','aac','-b:a',k+'k'], aac:['-c:a','aac','-b:a',k+'k'], ogg:['-c:a','libvorbis','-q:a',k], opus:['-c:a','libopus','-b:a',k+'k'], flac:['-c:a','flac'], wav:['-c:a','pcm_s16le'], aiff:['-c:a','pcm_s16be','-write_id3v2','1'], wma:['-c:a','wmav2','-b:a',k+'k']}[f]; }
@@ -72,7 +84,7 @@ async function converte(file, de, para, op, prog, fase) {
       if (i.a.length) a.push(...(copA ? ['-c:a','copy'] : para === 'webm' ? codA('ogg', op.qv === 'leve' ? 'leve' : 'media') : codA(para === 'avi' ? 'mp3' : 'aac', op.qv === 'leve' ? 'leve' : 'media')));
       if (/mp4|mov/.test(para)) a.push('-movflags', '+faststart'); if (copV && (copA || !i.a.length)) aviso = 'Convertido sem perda: só mudou a embalagem do arquivo.'; } }
   a.push(s); const r = await exec(a, [{nome:'e.' + de, blob:file}], [s], l => { const m = /time=(\d+):(\d+):([\d.]+)/.exec(l); if (m && dur) prog(Math.min((+m[1] * 3600 + +m[2] * 60 + +m[3]) / dur, .99)); });
-  const u = r.out[s]; if (r.ret !== 0 || !u?.length) { console.warn(r.logs.slice(-15).join('\n')); throw Error('Não consegui converter este arquivo para ' + para.toUpperCase() + '.'); }
+  const u = r.out[s]; if (r.ret !== 0 || !u?.length) { console.warn(r.logs.slice(-15).join('\n')); throw Error(!so && i.v[0] === 'av1' ? 'Este vídeo usa o formato AV1, que o Konvertall ainda não consegue recomprimir. Ele pode virar MP4, MKV ou WEBM com a qualidade Original e sem mudar a resolução, ou ter só o áudio extraído.' : 'Não consegui converter este arquivo para ' + para.toUpperCase() + '.'); }
   return {blob:new Blob([u]), aviso};
 }
 
