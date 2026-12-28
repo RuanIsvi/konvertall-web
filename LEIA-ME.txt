@@ -1,0 +1,21 @@
+KONVERTALL
+
+COMO PUBLICAR (GitHub Pages)
+1. Descompacte o arquivo .zip no computador.
+2. No GitHub, crie um repositório público, por exemplo "konvertall-web".
+3. Clique em "uploading an existing file" e arraste TUDO o que está dentro
+   da pasta (inclusive a pasta "vendor"). Depois clique em "Commit changes".
+4. Vá em Settings > Pages. Em "Branch", escolha "main" e "/ (root)". Salve.
+5. Em alguns minutos o endereço aparece nessa mesma página.
+   Domínio próprio: preencha "Custom domain" ali mesmo.
+
+Abrir o index.html com dois cliques não funciona: ele precisa estar publicado.
+
+CARTÃO SD
+Funciona no Chrome e no Edge do computador, no site publicado (https).
+Antes de retirar o cartão, espere aparecer "Salvo no cartão".
+
+COMPONENTES DE TERCEIROS (pasta vendor)
+ffmpeg.wasm core (GPL v2 ou posterior): github.com/ffmpegwasm/ffmpeg.wasm
+mammoth (BSD-2), marked (MIT), jsPDF (MIT), JSZip (MIT ou GPLv3),
+pdf.js (Apache-2.0), Noto Sans (OFL 1.1)

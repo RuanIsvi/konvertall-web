@@ -1,0 +1,117 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Converta áudio, vídeo e textos no navegador, sem enviar arquivos."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><style>[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Konvertall</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1f1f2,#0e0f13);--ink:light-dark(#15161a,#f3f3f6);--sub:light-dark(#5d606b,#a5a8b5);--glass:light-dark(rgba(255,255,255,.62),rgba(32,34,42,.58));--borda:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.12));--fio:light-dark(rgba(20,22,30,.1),rgba(255,255,255,.12));--campo:light-dark(rgba(20,22,30,.055),rgba(255,255,255,.08));--som:#ff5b3a;--ver:#2f63f0;--ler:#ffc531;--sombra:light-dark(0 18px 50px -18px rgba(25,30,60,.28),0 18px 50px -18px rgba(0,0,0,.8));--erro:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--ver);outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,5.4vw,50px);line-height:1.05;font-weight:600;letter-spacing:-.03em;text-wrap:balance}h2{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.015em}
+.vidro{background:var(--glass);border:1px solid var(--borda);box-shadow:var(--sombra);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border-radius:32px}
+body.interno::before,body.interno::after{content:"";position:fixed;z-index:-1;pointer-events:none;background:var(--ver);width:clamp(190px,30vw,400px);aspect-ratio:1;border-radius:30%;right:-90px;top:70px}
+body.interno::after{background:var(--som);border-radius:50%;right:auto;top:auto;left:-110px;bottom:-60px}
+/* cápsula */
+.topo{position:sticky;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:5;display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;margin:14px auto 0;padding:6px;border-radius:99px}
+.marca{display:flex;align-items:center;gap:9px;padding:0 14px 0 8px;font-weight:700;letter-spacing:-.02em}.marca svg{width:30px;height:30px}
+.topo button{flex:none;min-height:44px;padding:0 17px;border-radius:99px;font-weight:500;color:var(--sub);white-space:nowrap}
+.topo button:hover{color:var(--ink)}.topo button[aria-current=page]{background:var(--ink);color:var(--bg)}
+#tema{width:44px;padding:0;display:grid;place-items:center}#tema svg{width:20px}
+main{max-width:980px;margin:0 auto;padding:clamp(28px,5vw,56px) 0 120px}
+/* área de soltar */
+.palco{position:relative;isolation:isolate;padding:clamp(34px,6vw,64px) clamp(10px,6vw,74px)}
+.formas{position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;pointer-events:none}
+.solta{display:block;padding:clamp(34px,6vw,62px) 24px;text-align:center;border-radius:40px;transition:transform .2s}
+.solta p{color:var(--sub);margin:14px auto 0;max-width:44ch}
+.solta.alvo{transform:scale(1.015);outline:3px solid var(--ver)}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:99px;font-weight:600;background:var(--ink);color:var(--bg);white-space:nowrap}
+.bt:hover{opacity:.86}.bt.leve{background:var(--campo);color:var(--ink)}.bt:disabled{opacity:.4;cursor:default}
+.solta .bt{margin-top:26px}
+.compacto .palco{padding:0 0 18px}.compacto .formas,.compacto .solta p{display:none}.compacto .solta{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 16px 16px 26px;text-align:left;border-radius:32px}.compacto h1{font-size:20px;letter-spacing:-.01em}.compacto .solta .bt{margin:0}
+/* listas */
+.lista{padding:8px;list-style:none;margin:0}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px;border-radius:24px}
+.item+.item{border-top:1px solid var(--fio);border-top-left-radius:0;border-top-right-radius:0}
+.nome{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta{color:var(--sub);font-size:14px;overflow-wrap:anywhere}.meta.erro{color:var(--erro)}
+.sinal{width:44px;height:44px;display:block}
+.acoes{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+select,input[type=text],textarea{width:100%;min-height:46px;font-size:16px;border:1px solid transparent;border-radius:16px;background:var(--campo);padding:0 14px}
+textarea{padding:11px 14px;resize:vertical;min-height:84px;display:block}
+select{appearance:none;padding-right:34px;font-weight:600;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23858995' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:11px}
+option{background:light-dark(#fff,#22242c);color:light-dark(#15161a,#f3f3f6)}
+.item select{width:112px}
+.x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--sub);flex:none}.x:hover{background:var(--campo);color:var(--ink)}.x svg{width:16px}
+.barra{height:6px;border-radius:9px;background:var(--campo);overflow:hidden;margin-top:7px}.barra i{display:block;height:100%;width:0;border-radius:9px;background:var(--cor)}
+.som{--cor:var(--som)}.ver{--cor:var(--ver)}.ler{--cor:var(--ler)}
+.pe{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;padding:18px;margin-top:14px}
+.opc{display:flex;flex-wrap:wrap;gap:12px}.opc label{width:168px}label span,.rot{display:block;font-size:14px;color:var(--sub);margin:0 0 5px 4px}
+.pe .acoes{flex-wrap:wrap}
+/* informações */
+.duas{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:14px;align-items:start}
+.escolha{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:60px;padding:8px 14px 8px 10px;text-align:left;border-radius:24px}.escolha .sinal{width:36px;height:36px}
+.escolha[aria-current=true]{background:var(--campo)}
+.ficha{padding:clamp(18px,3vw,30px)}
+.cab{display:flex;gap:20px;align-items:center;margin-bottom:22px}.capa{width:132px;height:132px;border-radius:26px;overflow:hidden;background:var(--campo);display:grid;place-items:center;flex:none;padding:0}.capa img{width:100%;height:100%;object-fit:cover}.capa svg{width:64px}
+.cab .acoes{justify-content:flex-start;flex-wrap:wrap;margin-top:12px}.cab .bt{min-height:44px;padding:0 16px}
+.grade{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.c6{grid-column:span 6}.c3{grid-column:span 3}.c2{grid-column:span 2}
+.fim{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.aviso{font-size:15px;color:var(--sub);margin-top:14px}.aviso.erro{color:var(--erro)}
+.vazio{padding:clamp(28px,6vw,60px) 24px;text-align:center;max-width:680px;margin:0 auto}.vazio p{color:var(--sub);margin:12px auto 24px;max-width:52ch}.vazio .sinal{width:92px;height:92px;margin:0 auto 20px}
+.titulo{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px 22px;margin-bottom:14px}.titulo p{color:var(--sub);font-size:15px}
+.ponto{display:inline-block;width:10px;height:10px;border-radius:50%;background:#8a8d98;margin-right:8px}.ponto.on{background:#1fa95b}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;padding:8px 8px 4px}.filtros input{flex:1 1 200px;width:auto}.filtros select{width:150px}
+.sel{grid-template-columns:28px 44px minmax(0,1fr)}.sel input{width:22px;height:22px;accent-color:var(--ver);margin:0 0 0 4px}
+.rodape{color:var(--sub);font-size:14px;text-align:center;margin-top:28px}
+#recado{position:fixed;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:9;padding:13px 22px;border-radius:26px;max-width:min(92vw,520px);width:max-content;font-weight:500}
+@media(max-width:740px){.topo{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:50%;translate:-50% 0;margin:0;max-width:calc(100vw - 20px)}.topo .marca span{display:none}.topo .marca{padding:0 4px 0 6px}.topo button{padding:0 13px;font-size:15px}#recado{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+ .duas{grid-template-columns:minmax(0,1fr)}.item{grid-template-columns:40px minmax(0,1fr) auto;gap:10px 12px}.item .sinal{width:40px;height:40px}.item select{grid-column:2;grid-row:2;width:100%}.item .acoes{grid-column:3;grid-row:1/3;flex-direction:column-reverse}.item.sel{grid-template-columns:28px 40px minmax(0,1fr)}.opc label{flex:1 1 130px;width:auto}.pe .acoes,.pe .opc{width:100%}.pe .acoes .bt{flex:1}}
+@media(max-width:380px){.topo button{padding:0 10px;font-size:14px}.topo .marca{display:none}}
+@media(max-width:480px){.cab{gap:14px}.capa{width:96px;height:96px;border-radius:22px}.c2,.c3{grid-column:span 3}.compacto h1{font-size:17px}.compacto .solta{padding-left:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:480px){.topo .marca{display:none}.topo button{padding:0 11px}.grade label{grid-column:span 3}.grade .c6{grid-column:span 6}.pe .acoes .bt{flex:1 1 auto}}
+@media(max-width:350px){.topo button{padding:0 9px;font-size:14px}}
+</style>
+</head><body>
+
+<nav class="topo vidro" aria-label="Principal">
+  <div class="marca"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="13" height="34" rx="6.5" fill="#2f63f0"/><circle cx="28" cy="12" r="9" fill="#ff5b3a"/><path d="M19 37a9 9 0 0 1 9-13 9 9 0 0 1 9 13z" fill="#ffc531"/></svg><span>Konvertall</span></div>
+  <button data-aba="converter">Converter</button><button data-aba="informacoes">Informações</button><button data-aba="cartao">Cartão SD</button>
+  <button id="tema" aria-label="Trocar tema"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+</nav>
+
+<main>
+  <section id="converter">
+    <div class="palco">
+      <svg class="formas" viewBox="0 0 980 480" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="solta vidro" data-solta="converter"><h1>Solte seus arquivos aqui</h1><p>Áudio, vídeo, textos e legendas. A conversão acontece no seu aparelho, sem enviar nada para a internet.</p><button class="bt" data-abrir="converter">Escolher arquivos</button></div>
+    </div>
+    <ul class="lista vidro" id="fila" hidden></ul>
+    <div class="pe vidro" id="opcoes" hidden>
+      <div class="opc">
+        <label data-op="audio"><span>Qualidade do áudio</span><select id="qa"><option value="alta">Alta</option><option value="media">Média</option><option value="leve">Leve</option></select></label>
+        <label data-op="video"><span>Qualidade do vídeo</span><select id="qv"><option value="original">Original</option><option value="media">Média</option><option value="leve">Leve</option></select></label>
+        <label data-op="video"><span>Resolução máxima</span><select id="res"><option value="0">Manter</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></label>
+      </div>
+      <div class="acoes"><button class="bt leve" id="limpar">Limpar</button><button class="bt leve" id="zip" hidden>Baixar tudo (.zip)</button><button class="bt" id="ir">Converter</button></div>
+    </div>
+  </section>
+  <section id="informacoes" hidden>
+    <div class="vidro vazio" id="semInfo" data-solta="informacoes"><svg class="sinal" viewBox="0 0 44 44"><use href="#s-audio"/></svg><h1>Edite músicas e vídeos</h1><p>Mude título, artista, álbum, capa e outros dados. O som e a imagem não são recomprimidos, então não há perda de qualidade.</p><button class="bt" data-abrir="informacoes">Escolher arquivos</button></div>
+    <div class="duas" id="comInfo" hidden><div class="vidro lista" data-solta="informacoes"><div id="listaInfo"></div><button class="bt leve" data-abrir="informacoes" style="width:100%;margin-top:8px">Adicionar arquivos</button></div><form class="vidro ficha" id="ficha" autocomplete="off"></form></div>
+  </section>
+  <section id="cartao" hidden></section>
+  <p class="rodape">Seus arquivos ficam no seu aparelho.</p>
+</main>
+<div id="recado" class="vidro" role="status" hidden></div>
+<input type="file" id="arq" multiple hidden>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="s-audio"><circle cx="22" cy="22" r="21" fill="#ff5b3a"/><path d="M18 29.500V14.500l12-2.500v14.500" fill="none" stroke="#fff" stroke-width="2.600" stroke-linejoin="round"/><circle cx="15" cy="29.500" r="4" fill="#fff"/><circle cx="27" cy="26.500" r="4" fill="#fff"/></g>
+<g id="s-video"><rect x="1" y="1" width="42" height="42" rx="14" fill="#2f63f0"/><path d="M17 14.800v14.400a1.600 1.600 0 0 0 2.400 1.400l12-7.200a1.600 1.600 0 0 0 0-2.800l-12-7.200a1.600 1.600 0 0 0-2.400 1.400z" fill="#fff"/></g>
+<g id="s-texto"><path d="M13 1h13l13 13v21a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8V9a8 8 0 0 1 8-8z" fill="#ffc531"/><path d="M26 1l13 13h-8a5 5 0 0 1-5-5z" fill="#d99a00"/><path d="M13 23h18M13 29h18M13 35h11" stroke="#3a2b00" stroke-width="2.600" stroke-linecap="round"/></g>
+<g id="s-cartao"><path d="M10 1h16l12 11v23a8 8 0 0 1-8 8H10a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5z" fill="#2f63f0"/><path d="M12 7v8M18 7v8M24 7v8" stroke="#ffc531" stroke-width="3" stroke-linecap="round"/><rect x="11" y="23" width="21" height="14" rx="4" fill="#fff"/></g>
+</defs></svg>
+<script src="textos.js"></script><script src="midia.js"></script><script src="app.js"></script>
+</body></html>
