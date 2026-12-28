@@ -55,6 +55,8 @@ option{background:light-dark(#fff,#22242c);color:light-dark(#15161a,#f3f3f6)}
 .escolha[aria-current=true]{background:var(--campo)}
 #listaInfo{max-height:62vh;overflow-y:auto}.linha{display:flex;align-items:center}.linha .escolha{flex:1}
 .cx{display:grid;place-items:center;flex:none;width:40px;min-height:44px;cursor:pointer}.cx input{width:22px;height:22px;margin:0;accent-color:var(--ver);cursor:pointer}.todos{display:flex;gap:10px;width:auto;padding:0 9px;margin-bottom:4px;justify-content:flex-start}.todos span{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.topoL{display:flex;align-items:center;justify-content:space-between}.ord{min-height:44px;padding:0 10px;font-size:14px;font-weight:600;color:var(--sub);border-radius:99px;white-space:nowrap}.ord:hover{color:var(--ink)}
+.alca{flex:none;width:38px;height:48px;display:grid;place-items:center;color:var(--sub);cursor:grab;touch-action:none;border-radius:14px}.alca:hover{color:var(--ink)}.alca svg{width:16px;pointer-events:none}.linha.indo{background:var(--glass);box-shadow:var(--sombra);border-radius:24px;position:relative;z-index:1}.linha.indo .alca{cursor:grabbing}
 .ficha{padding:clamp(18px,3vw,30px)}
 .cab{display:flex;gap:20px;align-items:center;margin-bottom:22px}.capa{width:132px;height:132px;border-radius:26px;overflow:hidden;background:var(--campo);display:grid;place-items:center;flex:none;padding:0}.capa img{width:100%;height:100%;object-fit:cover}.capa svg{width:64px}
 .cab .acoes{justify-content:flex-start;flex-wrap:wrap;margin-top:12px}.cab .bt{min-height:44px;padding:0 16px}
@@ -102,7 +104,7 @@ option{background:light-dark(#fff,#22242c);color:light-dark(#15161a,#f3f3f6)}
   </section>
   <section id="informacoes" hidden>
     <div class="vidro vazio" id="semInfo" data-solta="informacoes"><svg class="sinal" viewBox="0 0 44 44"><use href="#s-audio"/></svg><h1>Edite músicas e vídeos</h1><p>Mude título, artista, álbum, capa e outros dados. O som e a imagem não são recomprimidos, então não há perda de qualidade.</p><button class="bt" data-abrir="informacoes">Escolher arquivos</button></div>
-    <div class="duas" id="comInfo" hidden><div class="vidro lista" data-solta="informacoes"><label class="cx todos" id="todosInfo" hidden><input type="checkbox" id="mTodos"><span id="nMarc">Selecionar todos</span></label><div id="listaInfo"></div><button class="bt leve" data-abrir="informacoes" style="width:100%;margin-top:8px">Adicionar arquivos</button></div><form class="vidro ficha" id="ficha" autocomplete="off"></form></div>
+    <div class="duas" id="comInfo" hidden><div class="vidro lista" data-solta="informacoes"><div class="topoL"><label class="cx todos" id="todosInfo" hidden><input type="checkbox" id="mTodos"><span id="nMarc">Selecionar todos</span></label><button type="button" class="ord" id="ordena" hidden title="Ordenar pelo nome do arquivo">Ordenar A-Z</button></div><div id="listaInfo"></div><button class="bt leve" data-abrir="informacoes" style="width:100%;margin-top:8px">Adicionar arquivos</button></div><form class="vidro ficha" id="ficha" autocomplete="off"></form></div>
   </section>
   <section id="cartao" hidden></section>
   <p class="rodape">Seus arquivos ficam no seu aparelho.</p>

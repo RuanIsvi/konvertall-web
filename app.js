@@ -87,7 +87,7 @@ let infos = [], sel = null;
 const CA = [['title','Título',6],['artist','Artista',3],['album','Álbum',3],['album_artist','Artista do álbum',3],['composer','Compositor',3],['date','Ano',2],['genre','Gênero',2],['track','Faixa',1],['disc','Disco',1],['comment','Comentário',6]];
 const CV = [['title','Título',6],['artist','Artista ou direção',3],['album','Álbum ou coleção',3],['show','Série',2],['season_number','Temporada',2],['episode_sort','Episódio',2],['date','Ano',2],['genre','Gênero',2],['copyright','Direitos autorais',2],['description','Descrição',6],['comment','Comentário',6]];
 const campos = a => a.tipo === 'audio' ? CA : CV, semCapa = a => a.tipo === 'video' || /^(wav|aiff?|wma)$/.test(a.ext);
-let marcI = new Set(), vezL = 0, gravando = false;
+let arrasta = false, marcI = new Set(), vezL = 0, gravando = false;
 const lote = () => infos.filter(a => marcI.has(a)), emLote = () => marcI.size > 1, alvos = () => emLote() ? lote().filter(a => a.val) : [sel];
 function maisInfo(arqs) { const novos = arqs.map(a => ({...a, id:++ids, saida:base(a.nome)})); infos.push(...novos); novos.length > 1 ? marca(novos) : escolhe(novos[0]); }
 const carrega = a => a.prom ||= (async () => { a.lendo = 'Lendo o arquivo';
@@ -100,11 +100,22 @@ async function marca(l) { const v = ++vezL; marcI = new Set(l); if (l.length ===
   for (const [i, a] of falta.entries()) { const p = carrega(a); if ($('#lendo')) $('#lendo').textContent = falta.length > 1 ? `Lendo ${i + 1} de ${falta.length} arquivos` : a.lendo; await p; if (v !== vezL) return; } if (falta.length) pintaInfos(); }
 const mudou = a => a.val && (a.capaNova !== undefined || campos(a).some(([k]) => (a.val[k] || '') !== (a.orig[k] || '')));
 const pintaInfos = () => { $('#semInfo').hidden = infos.length > 0; $('#comInfo').hidden = !infos.length; pintaLista(); pintaFicha(); };
-function pintaLista() { const foco = document.activeElement?.id, um = !emLote();
+function pintaLista() { if (arrasta) return; const foco = document.activeElement?.id, um = !emLote();
   $('#todosInfo').hidden = infos.length < 2; const t = $('#mTodos'); t.checked = marcI.size === infos.length; t.indeterminate = marcI.size > 0 && marcI.size < infos.length; $('#nMarc').textContent = marcI.size > 1 ? `${marcI.size} selecionados` : 'Selecionar todos';
-  $('#listaInfo').innerHTML = infos.map(a => `<div class="linha">${infos.length > 1 ? `<label class="cx"><input type="checkbox" id="mi${a.id}" data-mi="${a.id}"${marcI.has(a) ? ' checked' : ''} aria-label="Selecionar ${esc(a.nome)}"></label>` : ''}<button type="button" class="escolha" data-id="${a.id}" aria-current="${um ? a === sel : marcI.has(a)}">${sinal(a.tipo)}<span><span class="nome" style="display:block">${esc(a.val?.title || a.nome)}</span><span class="meta${a.erro ? ' erro' : ''}">${a.erro ? 'Não foi possível ler' : mudou(a) ? 'Alterado, não salvo' : esc(a.val?.artist || a.ext.toUpperCase())}</span></span></button></div>`).join('');
-  if (/^mi\d/.test(foco || '')) $('#' + foco)?.focus(); }
+  $('#listaInfo').innerHTML = infos.map(a => `<div class="linha">${infos.length > 1 ? `<label class="cx"><input type="checkbox" id="mi${a.id}" data-mi="${a.id}"${marcI.has(a) ? ' checked' : ''} aria-label="Selecionar ${esc(a.nome)}"></label>` : ''}<button type="button" class="escolha" data-id="${a.id}" aria-current="${um ? a === sel : marcI.has(a)}">${sinal(a.tipo)}<span><span class="nome" style="display:block">${esc(a.val?.title || a.nome)}</span><span class="meta${a.erro ? ' erro' : ''}">${a.erro ? 'Não foi possível ler' : mudou(a) ? 'Não salvo' : esc(a.val?.artist || a.ext.toUpperCase())}</span></span></button>${infos.length > 1 ? `<button type="button" class="alca" id="al${a.id}" data-al="${a.id}" aria-label="Mover ${esc(a.nome)}. Use as setas para cima e para baixo" title="Arraste para mudar a ordem"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h12M2 11h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : ''}</div>`).join('');
+  $('#ordena').hidden = infos.length < 2;
+  if (/^(mi|al)\d/.test(foco || '')) $('#' + foco)?.focus(); }
 $('#listaInfo').onclick = e => { const b = e.target.closest('[data-id]'); if (b && !gravando) escolhe(infos.find(a => a.id == b.dataset.id)); };
+// arrastar pela alça: funciona com mouse e com o dedo
+$('#listaInfo').onpointerdown = e => { const al = e.target.closest('.alca'); if (!al || gravando || e.button) return; e.preventDefault(); al.focus(); const L = $('#listaInfo'), li = al.closest('.linha'); let y = e.clientY, q = 0; arrasta = true; li.classList.add('indo'); al.setPointerCapture(e.pointerId);
+  const poe = () => { const antes = [...L.children].find(x => x !== li && y < (b => b.top + b.height / 2)(x.getBoundingClientRect())) || null; if (antes !== li.nextElementSibling) L.insertBefore(li, antes); };
+  const rola = () => { const b = L.getBoundingClientRect(), v = y < b.top + 36 ? -7 : y > b.bottom - 36 ? 7 : 0; if (v) { L.scrollTop += v; poe(); } q = requestAnimationFrame(rola); }; q = requestAnimationFrame(rola);
+  const move = ev => { y = ev.clientY; poe(); };
+  // o navegador solta a captura quando a linha muda de lugar, então o movimento é ouvido na janela
+  const fim = () => { cancelAnimationFrame(q); removeEventListener('pointermove', move); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim); infos = [...L.children].map(x => infos.find(a => a.id == x.querySelector('.alca').dataset.al)); arrasta = false; pintaLista(); $('#' + al.id)?.focus({preventScroll:true}); };
+  addEventListener('pointermove', move); addEventListener('pointerup', fim); addEventListener('pointercancel', fim); };
+$('#listaInfo').onkeydown = e => { const al = e.target.closest('.alca'), d = {ArrowUp:-1, ArrowDown:1}[e.key]; if (!al || !d || gravando) return; e.preventDefault(); const i = infos.findIndex(a => a.id == al.dataset.al), j = i + d; if (j < 0 || j >= infos.length) return; [infos[i], infos[j]] = [infos[j], infos[i]]; pintaLista(); };
+$('#ordena').onclick = () => { if (gravando) return; infos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', {numeric:true})); pintaLista(); };
 $('#listaInfo').onchange = e => { if (gravando) return pintaLista(); const a = infos.find(a => a.id == e.target.dataset.mi), l = lote(); marca(e.target.checked ? infos.filter(b => b === a || l.includes(b)) : l.filter(b => b !== a)); };
 $('#mTodos').onchange = e => gravando ? pintaLista() : marca(e.target.checked ? [...infos] : []);
 const iguais = (l, f) => l.every(b => f(b) === f(l[0])), campoLote = l => { const k = new Set(['title','track','episode_sort']), a = l.some(b => b.tipo === 'audio'), v = l.some(b => b.tipo === 'video'); return a && v ? CA.filter(c => ['artist','album','date','genre','comment'].includes(c[0])) : (v ? CV : CA).filter(c => !k.has(c[0])); };
